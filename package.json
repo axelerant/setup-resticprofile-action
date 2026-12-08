@@ -1,20 +1,23 @@
 {
-  "name": "typescript-action",
-  "description": "GitHub Actions TypeScript template",
-  "version": "0.0.0",
-  "author": "",
+  "name": "setup-resticprofile-action",
+  "description": "Install restic and resticprofile in GitHub Actions workflows",
+  "version": "1.0.2",
+  "author": "axelerant",
   "type": "module",
   "private": true,
-  "homepage": "https://github.com/actions/typescript-action",
+  "homepage": "https://github.com/axelerant/setup-resticprofile-action",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/actions/typescript-action.git"
+    "url": "git+https://github.com/axelerant/setup-resticprofile-action.git"
   },
   "bugs": {
-    "url": "https://github.com/actions/typescript-action/issues"
+    "url": "https://github.com/axelerant/setup-resticprofile-action/issues"
   },
   "keywords": [
-    "actions"
+    "actions",
+    "restic",
+    "resticprofile",
+    "backup"
   ],
   "exports": {
     ".": "./dist/index.js"
