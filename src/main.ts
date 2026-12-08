@@ -8,6 +8,9 @@ import {
   downloadFile,
   extractBz2,
   extractTarGz,
+  extractZip,
+  executableName,
+  isWindows,
   makeExecutable,
   moveFile
 } from './utils.js'
@@ -35,21 +38,36 @@ async function installRestic(
     actualVersion = `v${actualVersion}`
   }
 
-  // Build download URL and download the file directly to install path
   const downloadUrl = getResticDownloadUrl(actualVersion)
-  const downloadedPath = await downloadFile(
-    downloadUrl,
-    path.join(installPath, path.basename(downloadUrl))
-  )
+  const archiveName = path.basename(downloadUrl)
+  let extractedPath: string
 
-  // Extract the .bz2 file in-place
-  const extractedPath = await extractBz2(downloadedPath)
+  if (isWindows()) {
+    // Windows builds are a .zip holding a single versioned .exe
+    const tempDir = path.join(os.tmpdir(), 'restic-extract')
+    const downloadedPath = await downloadFile(
+      downloadUrl,
+      path.join(tempDir, archiveName)
+    )
+    const extractedDir = await extractZip(downloadedPath, tempDir)
+    extractedPath = path.join(
+      extractedDir,
+      archiveName.replace(/\.zip$/, '.exe')
+    )
+  } else {
+    // Download directly to the install path and extract the .bz2 in-place
+    const downloadedPath = await downloadFile(
+      downloadUrl,
+      path.join(installPath, archiveName)
+    )
+    extractedPath = await extractBz2(downloadedPath)
+  }
 
   // Make the binary executable
   await makeExecutable(extractedPath)
 
   // Rename to final name if needed (remove version info from filename)
-  const finalPath = path.join(installPath, 'restic')
+  const finalPath = path.join(installPath, executableName('restic'))
   if (extractedPath !== finalPath) {
     moveFile(extractedPath, finalPath)
   }
@@ -92,13 +110,13 @@ async function installResticprofile(
   const extractedDir = await extractTarGz(downloadedPath, tempDir)
 
   // The resticprofile binary should be in the extracted directory
-  const binaryPath = path.join(extractedDir, 'resticprofile')
+  const binaryPath = path.join(extractedDir, executableName('resticprofile'))
 
   // Make the binary executable
   await makeExecutable(binaryPath)
 
   // Move to the final installation path
-  const finalPath = path.join(installPath, 'resticprofile')
+  const finalPath = path.join(installPath, executableName('resticprofile'))
   moveFile(binaryPath, finalPath)
 
   core.info(

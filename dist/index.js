@@ -33502,6 +33502,90 @@ function extractTar(file_1, dest_1) {
         return dest;
     });
 }
+/**
+ * Extract a zip
+ *
+ * @param file     path to the zip
+ * @param dest     destination directory. Optional.
+ * @returns        path to the destination directory
+ */
+function extractZip$1(file, dest) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (!file) {
+            throw new Error("parameter 'file' is required");
+        }
+        dest = yield _createExtractFolder(dest);
+        if (IS_WINDOWS) {
+            yield extractZipWin(file, dest);
+        }
+        else {
+            yield extractZipNix(file, dest);
+        }
+        return dest;
+    });
+}
+function extractZipWin(file, dest) {
+    return __awaiter(this, void 0, void 0, function* () {
+        // build the powershell command
+        const escapedFile = file.replace(/'/g, "''").replace(/"|\n|\r/g, ''); // double-up single quotes, remove double quotes and newlines
+        const escapedDest = dest.replace(/'/g, "''").replace(/"|\n|\r/g, '');
+        const pwshPath = yield which('pwsh', false);
+        //To match the file overwrite behavior on nix systems, we use the overwrite = true flag for ExtractToDirectory
+        //and the -Force flag for Expand-Archive as a fallback
+        if (pwshPath) {
+            //attempt to use pwsh with ExtractToDirectory, if this fails attempt Expand-Archive
+            const pwshCommand = [
+                `$ErrorActionPreference = 'Stop' ;`,
+                `try { Add-Type -AssemblyName System.IO.Compression.ZipFile } catch { } ;`,
+                `try { [System.IO.Compression.ZipFile]::ExtractToDirectory('${escapedFile}', '${escapedDest}', $true) }`,
+                `catch { if (($_.Exception.GetType().FullName -eq 'System.Management.Automation.MethodException') -or ($_.Exception.GetType().FullName -eq 'System.Management.Automation.RuntimeException') ){ Expand-Archive -LiteralPath '${escapedFile}' -DestinationPath '${escapedDest}' -Force } else { throw $_ } } ;`
+            ].join(' ');
+            const args = [
+                '-NoLogo',
+                '-NoProfile',
+                '-NonInteractive',
+                '-ExecutionPolicy',
+                'Unrestricted',
+                '-Command',
+                pwshCommand
+            ];
+            debug(`Using pwsh at path: ${pwshPath}`);
+            yield exec(`"${pwshPath}"`, args);
+        }
+        else {
+            const powershellCommand = [
+                `$ErrorActionPreference = 'Stop' ;`,
+                `try { Add-Type -AssemblyName System.IO.Compression.FileSystem } catch { } ;`,
+                `if ((Get-Command -Name Expand-Archive -Module Microsoft.PowerShell.Archive -ErrorAction Ignore)) { Expand-Archive -LiteralPath '${escapedFile}' -DestinationPath '${escapedDest}' -Force }`,
+                `else {[System.IO.Compression.ZipFile]::ExtractToDirectory('${escapedFile}', '${escapedDest}', $true) }`
+            ].join(' ');
+            const args = [
+                '-NoLogo',
+                '-Sta',
+                '-NoProfile',
+                '-NonInteractive',
+                '-ExecutionPolicy',
+                'Unrestricted',
+                '-Command',
+                powershellCommand
+            ];
+            const powershellPath = yield which('powershell', true);
+            debug(`Using powershell at path: ${powershellPath}`);
+            yield exec(`"${powershellPath}"`, args);
+        }
+    });
+}
+function extractZipNix(file, dest) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const unzipPath = yield which('unzip', true);
+        const args = [file];
+        if (!isDebug()) {
+            args.unshift('-q');
+        }
+        args.unshift('-o'); //overwrite with -o, otherwise a prompt is shown which freezes the run
+        yield exec(`"${unzipPath}"`, args, { cwd: dest });
+    });
+}
 function _createExtractFolder(dest) {
     return __awaiter(this, void 0, void 0, function* () {
         if (!dest) {
@@ -33568,6 +33652,23 @@ function getPlatform() {
     }
 }
 /**
+ * Whether the action is running on a Windows runner
+ *
+ * @returns True on Windows
+ */
+function isWindows() {
+    return os.platform() === 'win32';
+}
+/**
+ * Get the file name of an executable on the current platform
+ *
+ * @param name - The executable name without extension (e.g., "restic")
+ * @returns The name with ".exe" appended on Windows, unchanged elsewhere
+ */
+function executableName(name) {
+    return isWindows() ? `${name}.exe` : name;
+}
+/**
  * Get the architecture string for the current system
  *
  * @returns Architecture string (e.g., "amd64", "arm64", "386")
@@ -33596,8 +33697,9 @@ function getResticDownloadUrl(version) {
     const arch = getArch();
     // Remove 'v' prefix from version for the filename
     const versionNumber = version.startsWith('v') ? version.slice(1) : version;
-    // restic uses .bz2 for all platforms
-    return `https://github.com/restic/restic/releases/download/${version}/restic_${versionNumber}_${platform}_${arch}.bz2`;
+    // restic ships Windows builds as .zip and everything else as .bz2
+    const extension = isWindows() ? 'zip' : 'bz2';
+    return `https://github.com/restic/restic/releases/download/${version}/restic_${versionNumber}_${platform}_${arch}.${extension}`;
 }
 /**
  * Build the download URL for resticprofile
@@ -33661,6 +33763,19 @@ async function extractTarGz(archivePath, destDir) {
     return extractedPath;
 }
 /**
+ * Extract a .zip file
+ *
+ * @param archivePath - Path to the .zip file
+ * @param destDir - Destination directory for extraction
+ * @returns Path to the destination directory
+ */
+async function extractZip(archivePath, destDir) {
+    info(`Extracting ${archivePath} to ${destDir}`);
+    const extractedPath = await extractZip$1(archivePath, destDir);
+    info(`Extracted to ${extractedPath}`);
+    return extractedPath;
+}
+/**
  * Make a file executable
  *
  * @param filePath - Path to the file
@@ -33705,15 +33820,25 @@ async function installRestic(version, installPath) {
     if (!actualVersion.startsWith('v')) {
         actualVersion = `v${actualVersion}`;
     }
-    // Build download URL and download the file directly to install path
     const downloadUrl = getResticDownloadUrl(actualVersion);
-    const downloadedPath = await downloadFile(downloadUrl, path.join(installPath, path.basename(downloadUrl)));
-    // Extract the .bz2 file in-place
-    const extractedPath = await extractBz2(downloadedPath);
+    const archiveName = path.basename(downloadUrl);
+    let extractedPath;
+    if (isWindows()) {
+        // Windows builds are a .zip holding a single versioned .exe
+        const tempDir = path.join(os.tmpdir(), 'restic-extract');
+        const downloadedPath = await downloadFile(downloadUrl, path.join(tempDir, archiveName));
+        const extractedDir = await extractZip(downloadedPath, tempDir);
+        extractedPath = path.join(extractedDir, archiveName.replace(/\.zip$/, '.exe'));
+    }
+    else {
+        // Download directly to the install path and extract the .bz2 in-place
+        const downloadedPath = await downloadFile(downloadUrl, path.join(installPath, archiveName));
+        extractedPath = await extractBz2(downloadedPath);
+    }
     // Make the binary executable
     await makeExecutable(extractedPath);
     // Rename to final name if needed (remove version info from filename)
-    const finalPath = path.join(installPath, 'restic');
+    const finalPath = path.join(installPath, executableName('restic'));
     if (extractedPath !== finalPath) {
         moveFile(extractedPath, finalPath);
     }
@@ -33743,11 +33868,11 @@ async function installResticprofile(version, installPath) {
     // Extract the .tar.gz file
     const extractedDir = await extractTarGz(downloadedPath, tempDir);
     // The resticprofile binary should be in the extracted directory
-    const binaryPath = path.join(extractedDir, 'resticprofile');
+    const binaryPath = path.join(extractedDir, executableName('resticprofile'));
     // Make the binary executable
     await makeExecutable(binaryPath);
     // Move to the final installation path
-    const finalPath = path.join(installPath, 'resticprofile');
+    const finalPath = path.join(installPath, executableName('resticprofile'));
     moveFile(binaryPath, finalPath);
     info(`✓ resticprofile ${actualVersion} installed successfully at ${finalPath}`);
 }
