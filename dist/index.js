@@ -33799,7 +33799,17 @@ function moveFile(sourcePath, destPath) {
     if (!fs.existsSync(destDir)) {
         fs.mkdirSync(destDir, { recursive: true });
     }
-    fs.renameSync(sourcePath, destPath);
+    try {
+        fs.renameSync(sourcePath, destPath);
+    }
+    catch (error) {
+        // rename can't cross filesystems or drives (the temp directory is on
+        // C: while the workspace is on D: on Windows runners), so copy instead
+        if (error.code !== 'EXDEV')
+            throw error;
+        fs.copyFileSync(sourcePath, destPath);
+        fs.unlinkSync(sourcePath);
+    }
     info(`Moved to ${destPath}`);
 }
 
