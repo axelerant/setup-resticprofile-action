@@ -151,6 +151,10 @@ export async function run(): Promise<void> {
       throw error
     }
 
+    // Make the binaries available to later steps; a no-op when the install
+    // path is already on PATH, as /usr/local/bin is on Linux and macOS
+    core.addPath(installPath)
+
     // Set outputs
     core.setOutput('restic-installed', resticInstalled.toString())
     core.setOutput('resticprofile-installed', resticprofileInstalled.toString())
