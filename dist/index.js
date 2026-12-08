@@ -33897,7 +33897,10 @@ async function run() {
         const installResticInput = getInput('install-restic');
         const resticVersion = getInput('restic-version');
         const resticprofileVersion = getInput('resticprofile-version');
-        const installPath = getInput('path');
+        // Resolve to an absolute path so the PATH entry means the same directory
+        // in every shell (Git Bash on Windows reads a bare /usr/local/bin as its
+        // own directory, not the one on the workspace's drive)
+        const installPath = path.resolve(getInput('path'));
         info('=== Setup restic and resticprofile ===');
         info(`Install path: ${installPath}`);
         let resticInstalled = false;

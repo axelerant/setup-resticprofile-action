@@ -135,7 +135,10 @@ export async function run(): Promise<void> {
     const installResticInput = core.getInput('install-restic')
     const resticVersion = core.getInput('restic-version')
     const resticprofileVersion = core.getInput('resticprofile-version')
-    const installPath = core.getInput('path')
+    // Resolve to an absolute path so the PATH entry means the same directory
+    // in every shell (Git Bash on Windows reads a bare /usr/local/bin as its
+    // own directory, not the one on the workspace's drive)
+    const installPath = path.resolve(core.getInput('path'))
 
     core.info('=== Setup restic and resticprofile ===')
     core.info(`Install path: ${installPath}`)
