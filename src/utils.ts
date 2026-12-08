@@ -250,7 +250,15 @@ export function moveFile(sourcePath: string, destPath: string): void {
     fs.mkdirSync(destDir, { recursive: true })
   }
 
-  fs.renameSync(sourcePath, destPath)
+  try {
+    fs.renameSync(sourcePath, destPath)
+  } catch (error) {
+    // rename can't cross filesystems or drives (the temp directory is on
+    // C: while the workspace is on D: on Windows runners), so copy instead
+    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
+    fs.copyFileSync(sourcePath, destPath)
+    fs.unlinkSync(sourcePath)
+  }
 
   core.info(`Moved to ${destPath}`)
 }
