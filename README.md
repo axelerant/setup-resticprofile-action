@@ -2,8 +2,8 @@
 
 [![GitHub Super-Linter](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/linter.yml/badge.svg)](https://github.com/super-linter/super-linter)
 ![CI](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/ci.yml/badge.svg)
-[![Check dist/](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/check-dist.yml/badge.svg)](https://github.com/actions/typescript-action/actions/workflows/check-dist.yml)
-[![CodeQL](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/actions/typescript-action/actions/workflows/codeql-analysis.yml)
+[![Check dist/](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/check-dist.yml/badge.svg)](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/check-dist.yml)
+[![CodeQL](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/axelerant/setup-resticprofile-action/actions/workflows/codeql-analysis.yml)
 [![Coverage](./badges/coverage.svg)](./badges/coverage.svg)
 
 A GitHub Action that installs restic and resticprofile binaries on the runner.
@@ -15,7 +15,7 @@ makes them available in the PATH for use in your workflows.
 - Downloads and installs restic and resticprofile binaries
 - Configurable versions for both tools
 - Optional installation of restic (enabled by default)
-- Cross-platform support (Linux, macOS, Windows)
+- Linux and macOS runners, on x86_64 and arm64
 - Fast execution with minimal dependencies
 
 ## Usage
@@ -28,7 +28,7 @@ running backup operations.
 ```yaml
 steps:
   - name: Checkout
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
 
   - name: Setup restic and resticprofile
     uses: axelerant/setup-resticprofile-action@v1
@@ -45,15 +45,15 @@ steps:
 ```yaml
 steps:
   - name: Checkout
-    uses: actions/checkout@v5
+    uses: actions/checkout@v7
 
   - name: Setup restic and resticprofile
     uses: axelerant/setup-resticprofile-action@v1
     id: setup
     with:
       install-restic: true
-      restic-version: '0.16.4'
-      resticprofile-version: '0.27.0'
+      restic-version: '0.20.0'
+      resticprofile-version: '0.35.0'
 
   - name: Verify installation
     run: |
@@ -68,11 +68,12 @@ steps:
 
 ### Inputs
 
-| Input                   | Description                         | Required | Default  |
-| ----------------------- | ----------------------------------- | -------- | -------- |
-| `install-restic`        | Whether to install restic           | No       | `true`   |
-| `restic-version`        | Version of restic to install        | No       | `latest` |
-| `resticprofile-version` | Version of resticprofile to install | No       | `latest` |
+| Input                   | Description                         | Required | Default          |
+| ----------------------- | ----------------------------------- | -------- | ---------------- |
+| `install-restic`        | Whether to install restic           | No       | `true`           |
+| `restic-version`        | Version of restic to install        | No       | `latest`         |
+| `resticprofile-version` | Version of resticprofile to install | No       | `latest`         |
+| `path`                  | Directory to install the binaries   | No       | `/usr/local/bin` |
 
 ### Outputs
 
@@ -134,13 +135,13 @@ You can provide a `.env` file to set environment variables for testing. See
 
 The action downloads the appropriate binaries for restic and resticprofile based
 on the runner's operating system and architecture. The binaries are extracted to
-`/usr/local/bin` (or the Windows equivalent) to make them available in the PATH.
+`/usr/local/bin` by default (see the `path` input) to make them available in the
+PATH.
 
 The action supports:
 
 - **Linux** (x86_64, aarch64)
 - **macOS** (x86_64, arm64)
-- **Windows** (x86_64)
 
 ## Contributing
 
@@ -161,13 +162,14 @@ This action follows semantic versioning. You can reference specific versions
 using tags:
 
 ```yaml
-uses: axelerant/setup-resticprofile-action@v1.0.0
+uses: axelerant/setup-resticprofile-action@v1.0.2
 ```
 
-For the latest version, you can use:
+To pick up fixes and features as they are released, use the major version tag,
+which always points at the latest `v1.x.y` release:
 
 ```yaml
-uses: axelerant/setup-resticprofile-action@main
+uses: axelerant/setup-resticprofile-action@v1
 ```
 
 ## Publishing New Releases
