@@ -136,7 +136,8 @@ You can provide a `.env` file to set environment variables for testing. See
 The action downloads the appropriate binaries for restic and resticprofile based
 on the runner's operating system and architecture. The binaries are extracted to
 `/usr/local/bin` by default (see the `path` input), which is added to the `PATH`
-for later steps. On Windows that default resolves to `C:\usr\local\bin`.
+for later steps. On Windows that default resolves to `\usr\local\bin` on the
+workspace's drive (`D:` on GitHub-hosted runners).
 
 The action supports:
 
