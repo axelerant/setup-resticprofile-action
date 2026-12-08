@@ -135,8 +135,8 @@ You can provide a `.env` file to set environment variables for testing. See
 
 The action downloads the appropriate binaries for restic and resticprofile based
 on the runner's operating system and architecture. The binaries are extracted to
-`/usr/local/bin` by default (see the `path` input) to make them available in the
-PATH.
+`/usr/local/bin` by default (see the `path` input), which is added to the `PATH`
+for later steps.
 
 The action supports:
 

@@ -30381,6 +30381,20 @@ var ExitCode;
     ExitCode[ExitCode["Failure"] = 1] = "Failure";
 })(ExitCode || (ExitCode = {}));
 /**
+ * Prepends inputPath to the PATH (for this action and future actions)
+ * @param inputPath
+ */
+function addPath(inputPath) {
+    const filePath = process.env['GITHUB_PATH'] || '';
+    if (filePath) {
+        issueFileCommand('PATH', inputPath);
+    }
+    else {
+        issueCommand('add-path', {}, inputPath);
+    }
+    process.env['PATH'] = `${inputPath}${path.delimiter}${process.env['PATH']}`;
+}
+/**
  * Gets the value of an input.
  * Unless trimWhitespace is set to false in InputOptions, the value is also trimmed.
  * Returns an empty string if the value is not defined.
@@ -33776,6 +33790,9 @@ async function run() {
             error(`Failed to install resticprofile: ${error$1 instanceof Error ? error$1.message : String(error$1)}`);
             throw error$1;
         }
+        // Make the binaries available to later steps; a no-op when the install
+        // path is already on PATH, as /usr/local/bin is on Linux and macOS
+        addPath(installPath);
         // Set outputs
         setOutput('restic-installed', resticInstalled.toString());
         setOutput('resticprofile-installed', resticprofileInstalled.toString());

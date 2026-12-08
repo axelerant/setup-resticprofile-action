@@ -88,6 +88,9 @@ describe('main.ts', () => {
     expect(mockUtils.extractTarGz).toHaveBeenCalledTimes(1)
     expect(mockUtils.makeExecutable).toHaveBeenCalledTimes(2)
     expect(mockUtils.moveFile).toHaveBeenCalledTimes(2)
+
+    // Verify the install path was added to PATH
+    expect(core.addPath).toHaveBeenCalledWith('/usr/local/bin')
   })
 
   it('Skips restic installation when install-restic is false', async () => {
