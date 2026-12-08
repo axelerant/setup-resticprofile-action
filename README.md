@@ -164,7 +164,7 @@ This action follows semantic versioning. You can reference specific versions
 using tags:
 
 ```yaml
-uses: axelerant/setup-resticprofile-action@v1.0.2
+uses: axelerant/setup-resticprofile-action@v1.1.0
 ```
 
 To pick up fixes and features as they are released, use the major version tag,

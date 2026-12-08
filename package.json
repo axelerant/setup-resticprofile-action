@@ -1,7 +1,7 @@
 {
   "name": "setup-resticprofile-action",
   "description": "Install restic and resticprofile in GitHub Actions workflows",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "author": "axelerant",
   "type": "module",
   "private": true,
