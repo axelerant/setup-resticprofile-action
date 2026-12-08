@@ -134,7 +134,8 @@ export async function downloadFile(
     return downloadPath
   } catch (error) {
     throw new Error(
-      `Failed to download from ${url}: ${error instanceof Error ? error.message : String(error)}`
+      `Failed to download from ${url}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
     )
   }
 }
