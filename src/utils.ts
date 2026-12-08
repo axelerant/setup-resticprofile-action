@@ -62,6 +62,25 @@ export function getPlatform(): string {
 }
 
 /**
+ * Whether the action is running on a Windows runner
+ *
+ * @returns True on Windows
+ */
+export function isWindows(): boolean {
+  return os.platform() === 'win32'
+}
+
+/**
+ * Get the file name of an executable on the current platform
+ *
+ * @param name - The executable name without extension (e.g., "restic")
+ * @returns The name with ".exe" appended on Windows, unchanged elsewhere
+ */
+export function executableName(name: string): string {
+  return isWindows() ? `${name}.exe` : name
+}
+
+/**
  * Get the architecture string for the current system
  *
  * @returns Architecture string (e.g., "amd64", "arm64", "386")
@@ -94,8 +113,10 @@ export function getResticDownloadUrl(version: string): string {
   // Remove 'v' prefix from version for the filename
   const versionNumber = version.startsWith('v') ? version.slice(1) : version
 
-  // restic uses .bz2 for all platforms
-  return `https://github.com/restic/restic/releases/download/${version}/restic_${versionNumber}_${platform}_${arch}.bz2`
+  // restic ships Windows builds as .zip and everything else as .bz2
+  const extension = isWindows() ? 'zip' : 'bz2'
+
+  return `https://github.com/restic/restic/releases/download/${version}/restic_${versionNumber}_${platform}_${arch}.${extension}`
 }
 
 /**
@@ -175,6 +196,26 @@ export async function extractTarGz(
 
   // Use tool-cache's extractTar which handles .tar.gz
   const extractedPath = await tc.extractTar(archivePath, destDir)
+
+  core.info(`Extracted to ${extractedPath}`)
+
+  return extractedPath
+}
+
+/**
+ * Extract a .zip file
+ *
+ * @param archivePath - Path to the .zip file
+ * @param destDir - Destination directory for extraction
+ * @returns Path to the destination directory
+ */
+export async function extractZip(
+  archivePath: string,
+  destDir: string
+): Promise<string> {
+  core.info(`Extracting ${archivePath} to ${destDir}`)
+
+  const extractedPath = await tc.extractZip(archivePath, destDir)
 
   core.info(`Extracted to ${extractedPath}`)
 

@@ -6,6 +6,7 @@
  * so that the actual '@actions/core' module is not imported.
  */
 import { jest } from '@jest/globals'
+import * as path from 'path'
 import * as core from '../__fixtures__/core.js'
 
 // Mock utils module
@@ -16,6 +17,9 @@ const mockUtils = {
   downloadFile: jest.fn<() => Promise<string>>(),
   extractBz2: jest.fn<() => Promise<string>>(),
   extractTarGz: jest.fn<() => Promise<string>>(),
+  extractZip: jest.fn<() => Promise<string>>(),
+  executableName: jest.fn<(name: string) => string>(),
+  isWindows: jest.fn<() => boolean>(),
   makeExecutable: jest.fn<() => Promise<void>>(),
   moveFile: jest.fn<() => void>()
 }
@@ -57,6 +61,9 @@ describe('main.ts', () => {
     mockUtils.downloadFile.mockResolvedValue('/usr/local/bin/downloaded-file')
     mockUtils.extractBz2.mockResolvedValue('/usr/local/bin/extracted-file')
     mockUtils.extractTarGz.mockResolvedValue('/tmp/extracted-dir')
+    mockUtils.extractZip.mockResolvedValue('/tmp/restic-extract')
+    mockUtils.isWindows.mockReturnValue(false)
+    mockUtils.executableName.mockImplementation((name: string) => name)
     mockUtils.makeExecutable.mockResolvedValue(undefined)
     mockUtils.moveFile.mockReturnValue(undefined)
   })
@@ -86,10 +93,38 @@ describe('main.ts', () => {
     expect(mockUtils.downloadFile).toHaveBeenCalledTimes(2)
     expect(mockUtils.extractBz2).toHaveBeenCalledTimes(1)
     expect(mockUtils.extractTarGz).toHaveBeenCalledTimes(1)
+    expect(mockUtils.extractZip).not.toHaveBeenCalled()
     expect(mockUtils.makeExecutable).toHaveBeenCalledTimes(2)
     expect(mockUtils.moveFile).toHaveBeenCalledTimes(2)
+    expect(mockUtils.moveFile).toHaveBeenCalledWith(
+      '/usr/local/bin/extracted-file',
+      path.join('/usr/local/bin', 'restic')
+    )
 
     // Verify the install path was added to PATH
+    expect(core.addPath).toHaveBeenCalledWith('/usr/local/bin')
+  })
+
+  it('Installs from the .zip and adds .exe on Windows', async () => {
+    mockUtils.isWindows.mockReturnValue(true)
+    mockUtils.executableName.mockImplementation((name: string) => `${name}.exe`)
+    mockUtils.getResticDownloadUrl.mockReturnValue(
+      'https://github.com/restic/restic/releases/download/v0.18.1/restic_0.18.1_windows_amd64.zip'
+    )
+
+    await run()
+
+    expect(core.setFailed).not.toHaveBeenCalled()
+    expect(mockUtils.extractZip).toHaveBeenCalledTimes(1)
+    expect(mockUtils.extractBz2).not.toHaveBeenCalled()
+    expect(mockUtils.moveFile).toHaveBeenCalledWith(
+      path.join('/tmp/restic-extract', 'restic_0.18.1_windows_amd64.exe'),
+      path.join('/usr/local/bin', 'restic.exe')
+    )
+    expect(mockUtils.moveFile).toHaveBeenCalledWith(
+      path.join('/tmp/extracted-dir', 'resticprofile.exe'),
+      path.join('/usr/local/bin', 'resticprofile.exe')
+    )
     expect(core.addPath).toHaveBeenCalledWith('/usr/local/bin')
   })
 

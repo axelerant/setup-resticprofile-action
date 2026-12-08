@@ -15,7 +15,7 @@ makes them available in the PATH for use in your workflows.
 - Downloads and installs restic and resticprofile binaries
 - Configurable versions for both tools
 - Optional installation of restic (enabled by default)
-- Linux and macOS runners, on x86_64 and arm64
+- Linux, macOS and Windows runners
 - Fast execution with minimal dependencies
 
 ## Usage
@@ -136,12 +136,13 @@ You can provide a `.env` file to set environment variables for testing. See
 The action downloads the appropriate binaries for restic and resticprofile based
 on the runner's operating system and architecture. The binaries are extracted to
 `/usr/local/bin` by default (see the `path` input), which is added to the `PATH`
-for later steps.
+for later steps. On Windows that default resolves to `C:\usr\local\bin`.
 
 The action supports:
 
 - **Linux** (x86_64, aarch64)
 - **macOS** (x86_64, arm64)
+- **Windows** (x86_64)
 
 ## Contributing
 
